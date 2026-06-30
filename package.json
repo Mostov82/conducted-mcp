@@ -1,14 +1,39 @@
 {
   "name": "conducted-mcp",
   "version": "0.1.0",
-  "description": "Model-agnostic MCP server exposing the Conducted Development methodology as read-only resources.",
+  "description": "A stateless advisor + validator MCP server for the Conducted Development methodology — guided kickoff, artifact validation, phase procedures, and rule checks. Model- and tool-agnostic.",
   "type": "module",
   "license": "MIT",
+  "author": "Jonathan Mostov",
+  "homepage": "https://github.com/Mostov82/conducted-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mostov82/conducted-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Mostov82/conducted-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "modelcontextprotocol",
+    "conducted-development",
+    "methodology",
+    "agent",
+    "ai",
+    "planning",
+    "kickoff",
+    "validator"
+  ],
   "engines": {
     "node": ">=20"
   },
   "bin": {
     "conducted-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
   },
   "files": [
     "dist"
@@ -16,8 +41,14 @@
   "scripts": {
     "sync-guides": "tsx scripts/sync-guides.ts",
     "build": "npm run sync-guides && tsc",
+    "prepublishOnly": "npm run build",
     "start": "node dist/index.js",
+    "start:http": "node dist/http.js",
     "dev": "tsx src/index.ts",
+    "dev:http": "tsx src/http.ts",
+    "dev:worker": "wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "smoke:remote": "node scripts/remote-smoke.mjs",
     "lint": "eslint . && prettier --check \"**/*.{ts,js,json}\"",
     "format": "prettier --write \"**/*.{ts,js,json}\"",
     "pretest": "npm run sync-guides",
@@ -36,6 +67,7 @@
     "tsx": "^4.0.0",
     "typescript": "^5.5.0",
     "typescript-eslint": "^8.0.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "wrangler": "^4.105.0"
   }
 }

@@ -29,7 +29,7 @@ The server **cannot** enforce — an agent always has direct file access. So ins
 
 ## Quick start
 
-> **Heads-up:** the npm package name is being finalized; until it is published, the `npx` invocation below is a placeholder. You can run it from a local clone today (see [Development](#development)).
+Published on npm as **[`conducted-mcp`](https://www.npmjs.com/package/conducted-mcp)** — runs with zero install via `npx`.
 
 Add the server to your MCP client. **Claude Desktop** (`claude_desktop_config.json`) or **Cursor** (`.cursor/mcp.json`):
 
@@ -46,11 +46,27 @@ Add the server to your MCP client. **Claude Desktop** (`claude_desktop_config.js
 
 Then ask your agent to "run the Conducted kickoff for this project," or call any tool directly.
 
+### Or connect to the hosted endpoint (no install)
+
+A stateless **Streamable HTTP** endpoint runs live on Cloudflare Workers — connect by URL, nothing to install:
+
+```json
+{
+  "mcpServers": {
+    "conducted": {
+      "url": "https://conducted-mcp.jonathanmostov.workers.dev/mcp"
+    }
+  }
+}
+```
+
+> Because the server is stateless and holds no data (Model C), the endpoint is safe to run unauthenticated, guarded by rate limiting.
+
 ---
 
 ## Demo
 
-_A short recording of the `kickoff` flow bootstrapping a project will live here._ <!-- demo asset -->
+See **[`docs/DEMO.md`](docs/DEMO.md)** for a real transcript of the `kickoff` flow — the front-door prompt, the branched interview, and the phase procedures — captured verbatim from the running server. <!-- a client-side screen recording will be added here -->
 
 ---
 

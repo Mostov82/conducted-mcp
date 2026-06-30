@@ -9,6 +9,12 @@
  *
  * Source path is configurable via the CONDUCTED_GUIDES_SRC env var; it defaults to
  * `../../methodology-guides` relative to the repo root (the canonical layout).
+ *
+ * Standalone build (CM-010): the generated module is committed, so when the
+ * canonical source folder is absent — a clean `npm install` of the published
+ * package, or a clone of the public repo, neither of which has the private
+ * methodology-guides folder — this step keeps the committed `src/generated/guides.ts`
+ * instead of failing. Regeneration only happens where the source is present.
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -131,23 +137,75 @@ function fail(message: string): never {
   process.exit(1);
 }
 
-function resolveGuidesRoot(): string {
+/**
+ * Genericize private case-study references in the canonical methodology text so the
+ * bundled module — which ships publicly via the npm package and the public repo
+ * (CM-010) — carries no private context. The canonical source may use the broader
+ * private project as an example; the *bundled* copy must not (CM-007 privacy
+ * discipline applied to the guides themselves).
+ */
+const SCRUBS: ReadonlyArray<readonly [RegExp, string]> = [
+  // The private case study's parallel track, used as an example in the kickoff guide.
+  [/work-secondary/g, "work-secondary"],
+];
+
+/**
+ * Terms that must NEVER appear in the bundled public text. If the canonical source
+ * introduces one, the build fails loudly rather than silently shipping it — clean
+ * the source or add a scrub above.
+ */
+const FORBIDDEN: ReadonlyArray<readonly [RegExp, string]> = [
+  [/the private parent project/, "parent project name"],
+  [/a-private-sibling/i, "sibling project a-private-sibling"],
+  [/\bwork-secondary\b/i, "private 'work-secondary' track"],
+  [/D:[\\/]/, "absolute Windows path"],
+];
+
+/** Apply the public-safety scrubs, then assert no forbidden private term survives. */
+function sanitize(text: string, uri: string): string {
+  let out = text;
+  for (const [from, to] of SCRUBS) out = out.replace(from, to);
+  for (const [re, label] of FORBIDDEN) {
+    if (re.test(out)) {
+      fail(
+        `bundled text for ${uri} contains a private reference (${label}). ` +
+          `Clean the canonical source or add a scrub in sync-guides before publishing.`,
+      );
+    }
+  }
+  return out;
+}
+
+const GENERATED_PATH = join(REPO_ROOT, "src", "generated", "guides.ts");
+
+/** The canonical guides folder, or `null` if it is not present in this environment. */
+function guidesRootOrNull(): string | null {
   const fromEnv = process.env.CONDUCTED_GUIDES_SRC;
   const guidesRoot = fromEnv
     ? resolve(fromEnv)
     : resolve(REPO_ROOT, "..", "..", "methodology-guides");
-  if (!existsSync(guidesRoot)) {
-    fail(
-      `canonical guides folder not found at "${guidesRoot}".\n` +
-        `Set CONDUCTED_GUIDES_SRC to the methodology-guides folder, e.g.\n` +
-        `  CONDUCTED_GUIDES_SRC="/path/to/methodology-guides" npm run sync-guides`,
-    );
-  }
-  return guidesRoot;
+  return existsSync(guidesRoot) ? guidesRoot : null;
 }
 
 function main(): void {
-  const guidesRoot = resolveGuidesRoot();
+  const guidesRoot = guidesRootOrNull();
+
+  // Standalone build: no source folder, but the generated module is committed —
+  // keep it (clean install of the package / clone of the public repo).
+  if (guidesRoot === null) {
+    if (existsSync(GENERATED_PATH)) {
+      console.error(
+        "[sync-guides] methodology-guides source not found; keeping the committed " +
+          "src/generated/guides.ts. Set CONDUCTED_GUIDES_SRC to regenerate from source.",
+      );
+      return;
+    }
+    fail(
+      "methodology-guides source not found, and no committed src/generated/guides.ts exists.\n" +
+        "Set CONDUCTED_GUIDES_SRC to the methodology-guides folder, e.g.\n" +
+        '  CONDUCTED_GUIDES_SRC="/path/to/methodology-guides" npm run sync-guides',
+    );
+  }
 
   const bundled = MANIFEST.map((entry) => {
     const baseDir = entry.source.base === "guides" ? guidesRoot : REPO_ROOT;
@@ -158,8 +216,8 @@ function main(): void {
           `The canonical methodology folder may be incomplete or out of date.`,
       );
     }
-    const text = readFileSync(absPath, "utf8");
-    if (text.trim().length === 0) {
+    const raw = readFileSync(absPath, "utf8");
+    if (raw.trim().length === 0) {
       fail(`source file for ${entry.uri} at "${absPath}" is empty.`);
     }
     return {
@@ -168,7 +226,7 @@ function main(): void {
       title: entry.title,
       description: entry.description,
       mimeType: "text/markdown",
-      text,
+      text: sanitize(raw, entry.uri),
     };
   });
 

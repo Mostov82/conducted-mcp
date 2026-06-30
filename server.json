@@ -1,0 +1,28 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Mostov82/conducted-mcp",
+  "title": "Conducted MCP",
+  "description": "A stateless advisor + validator MCP server for the Conducted Development methodology — guided kickoff, artifact validation, phase procedures, and rule checks.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/Mostov82/conducted-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "conducted-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://conducted-mcp.your-subdomain.workers.dev/mcp"
+    }
+  ]
+}
