@@ -1,0 +1,8 @@
+# Normalize line endings at the repo level so every tool agrees.
+#
+# Without this, a Windows checkout with core.autocrlf=true produces CRLF in the
+# working tree, which Prettier (endOfLine: "lf") then flags as unformatted —
+# the recurring lint noise the first cycle hit three sessions running (CM-006).
+# `text=auto eol=lf` stores and checks out text files with LF everywhere,
+# regardless of each contributor's git config.
+* text=auto eol=lf
